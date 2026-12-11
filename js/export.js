@@ -8,171 +8,215 @@ function initExport() {
   el('go-export')?.addEventListener('click', openExportSheet);
 }
 
+// ---------- reliable copy-to-clipboard ----------
+// Must be called straight from a tap (no awaiting before it) — Safari/iOS refuse otherwise.
+// Returns a Promise<boolean> that reflects whether the text REALLY got copied.
+function copyTextToClipboard(text) {
+  const legacy = () => {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;user-select:text;-webkit-user-select:text';
+      document.body.appendChild(ta);
+      ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok === true;
+    } catch { return false; }
+  };
+  if (navigator.clipboard && window.isSecureContext) {
+    return navigator.clipboard.writeText(text).then(() => true).catch(() => legacy());
+  }
+  return Promise.resolve(legacy());
+}
+
+// ---------- date range (shared by the summary and the CSV) ----------
+
+// '' when the range is fine, otherwise a message for the user
+function exportRangeError(period, from, to) {
+  if (period !== 'custom') return '';
+  if (!from || !to) return 'Choose a start and end date.';
+  if (from > to) return 'The start date must be on or before the end date.';   // YYYY-MM-DD compares correctly
+  return '';
+}
+
+// Same rules as the Stats page. "All time" runs from the oldest entry to now.
+function resolveExportRange(period, dateFrom, dateTo, all) {
+  let range = getPeriodRange(period, dateFrom, dateTo);
+  if (!range) {
+    const times = all.map(t => toTime(t.date)).filter(t => !isNaN(t));
+    const from = times.length ? new Date(Math.min(...times)) : new Date();
+    from.setHours(0, 0, 0, 0);
+    range = { from, to: new Date(), label: 'All time', isAll: true };
+  }
+  return range;
+}
+
+// "All time" takes everything (even future-dated entries)
+function exportTxInRange(all, range) {
+  return range.isAll ? all : filterByRange(all, range);
+}
+
+// A paid Pay Later item also has a payment entry. Lists show the payment entry only.
+// If no payment entry can be found, the Pay Later row stays visible.
+function exportSettledPayLaterFilter(all) {
+  const ids = new Set(all.map(t => t.id));
+  const refs = new Set(all.map(t => t.payLaterRef).filter(Boolean));
+  return (tx) => tx.type === 'paylater' && tx.status !== 'pending' &&
+                 (refs.has(tx.id) || !!(tx.payLaterRef && ids.has(tx.payLaterRef)));
+}
+
 function openExportSheet() {
-  const existing = el('export-sheet');
-  if (existing) existing.remove();
+  el('export-sheet')?.remove();
 
   const sheet = document.createElement('div');
-  sheet.id    = 'export-sheet';
+  sheet.id = 'export-sheet';
   sheet.className = 'modal';
+  sheet.setAttribute('role', 'dialog');
+  sheet.setAttribute('aria-modal', 'true');
   sheet.innerHTML = `
     <div class="modal-backdrop"></div>
-    <div class="modal-sheet" style="max-height:85vh">
+    <div class="modal-sheet" style="max-height:92vh">
       <div class="modal-handle"></div>
       <div class="modal-header">
-        <button class="modal-close">✕</button>
+        <button class="modal-close" type="button" aria-label="Close">✕</button>
         <span class="modal-title">Export Data</span>
         <span></span>
       </div>
       <div class="modal-body">
-        <div style="margin-bottom:16px">
-          <div style="font-size:12px;color:var(--text3);
-                      text-transform:uppercase;letter-spacing:0.5px;
-                      margin-bottom:10px;font-weight:600">
-            Date Range
-          </div>
-          <div class="stats-period-bar" style="margin-bottom:10px">
-            <button class="period-btn active"
-                    data-export-period="month">This Month</button>
-            <button class="period-btn"
-                    data-export-period="year">This Year</button>
-            <button class="period-btn"
-                    data-export-period="all">All Time</button>
-            <button class="period-btn"
-                    data-export-period="custom">Custom</button>
-          </div>
-          <div id="export-custom-range" class="hidden">
-            <div style="display:flex;gap:8px;align-items:center;
-                        font-size:13px;color:var(--text2)">
-              <input type="date" id="export-date-from"
-                     class="date-input" style="flex:1" />
-              <span>to</span>
-              <input type="date" id="export-date-to"
-                     class="date-input" style="flex:1" />
-            </div>
+        <div class="settings-section-title" style="margin-top:0">Date range</div>
+        <div class="stats-period-bar" style="margin-bottom:10px">
+          <button class="period-btn active" type="button" data-export-period="month">This Month</button>
+          <button class="period-btn" type="button" data-export-period="year">This Year</button>
+          <button class="period-btn" type="button" data-export-period="all">All Time</button>
+          <button class="period-btn" type="button" data-export-period="custom">Custom</button>
+        </div>
+        <div id="export-custom-range" class="hidden" style="margin-bottom:10px">
+          <div style="display:flex;gap:8px;align-items:center;font-size:13px;color:var(--text2)">
+            <input type="date" id="export-date-from" class="date-input" style="flex:1" aria-label="From" />
+            <span>to</span>
+            <input type="date" id="export-date-to" class="date-input" style="flex:1" aria-label="To" />
           </div>
         </div>
 
-        <div style="margin-bottom:16px">
-          <div style="font-size:12px;color:var(--text3);
-                      text-transform:uppercase;letter-spacing:0.5px;
-                      margin-bottom:10px;font-weight:600">
-            Format
-          </div>
-          <div class="more-menu">
-            <button class="more-item" id="export-csv-btn">
-              <span class="more-item-icon">📊</span>
-              <div style="flex:1">
-                <div style="font-weight:500">Export as CSV</div>
-                <div style="font-size:12px;color:var(--text3)">
-                  Opens in Excel or Google Sheets
-                </div>
-              </div>
-              <span class="more-item-arrow">›</span>
-            </button>
-            <button class="more-item" id="export-summary-btn">
-              <span class="more-item-icon">📋</span>
-              <div style="flex:1">
-                <div style="font-weight:500">Copy Summary</div>
-                <div style="font-size:12px;color:var(--text3)">
-                  Copy text summary to clipboard
-                </div>
-              </div>
-              <span class="more-item-arrow">›</span>
-            </button>
-            <button class="more-item" id="export-json-btn">
-              <span class="more-item-icon">💾</span>
-              <div style="flex:1">
-                <div style="font-weight:500">Export as JSON</div>
-                <div style="font-size:12px;color:var(--text3)">
-                  Full data backup file
-                </div>
-              </div>
-              <span class="more-item-arrow">›</span>
-            </button>
-          </div>
+        <div class="settings-section-title">Readable summary</div>
+        <div class="export-actions">
+          <button class="btn-primary" type="button" id="export-summary-download">⬇️ Download summary (.txt)</button>
+          <button class="btn-ghost" type="button" id="export-summary-copy">📋 Copy</button>
         </div>
+        <label class="export-check"><input type="checkbox" id="export-include-list" checked> Include the transaction list</label>
+        <pre id="export-preview" class="export-preview" tabindex="0" aria-label="Summary preview">Building your summary…</pre>
+        <p class="export-note">Written on your device from your own numbers. Nothing is sent anywhere.</p>
 
-        <div id="export-preview"
-             style="background:var(--bg3);border-radius:var(--radius-sm);
-                    padding:14px;border:1px solid var(--border);
-                    font-size:13px;color:var(--text2);line-height:1.8;
-                    min-height:60px">
-          Select a format above to export
+        <div class="settings-section-title">Other formats</div>
+        <div class="more-menu">
+          <button class="more-item" type="button" id="export-csv-btn">
+            <span class="more-item-icon">📊</span>
+            <div style="flex:1"><div style="font-weight:500">Spreadsheet (CSV)</div>
+              <div style="font-size:12px;color:var(--text3)">Opens correctly in Excel & Google Sheets</div></div>
+            <span class="more-item-arrow">›</span>
+          </button>
+          <button class="more-item" type="button" id="export-json-btn">
+            <span class="more-item-icon">💾</span>
+            <div style="flex:1"><div style="font-weight:500">Full backup (JSON)</div>
+              <div style="font-size:12px;color:var(--text3)">Everything, restorable later</div></div>
+            <span class="more-item-arrow">›</span>
+          </button>
         </div>
-
         <div class="form-bottom-space"></div>
       </div>
     </div>`;
-
   document.body.appendChild(sheet);
 
   const close = () => sheet.remove();
-  qs('.modal-backdrop', sheet).addEventListener('click', close);
-  qs('.modal-close', sheet).addEventListener('click', close);
+  qs('.modal-backdrop', sheet)?.addEventListener('click', close);
+  qs('.modal-close', sheet)?.addEventListener('click', close);
 
-  let exportPeriod = 'month';
+  let period = 'month';
+  let current = '';                                   // the summary text, always pre-built
+  let building = false;                               // a rebuild is pending or running
+  let reqId = 0;                                      // so a slow older build can't overwrite a newer one
+  const range = () => ({ from: el('export-date-from')?.value || '', to: el('export-date-to')?.value || '' });
 
-  qsa('[data-export-period]', sheet).forEach(btn => {
-    btn.addEventListener('click', () => {
-      qsa('[data-export-period]', sheet).forEach(b =>
-        b.classList.remove('active')
-      );
-      btn.classList.add('active');
-      exportPeriod = btn.dataset.exportPeriod;
-      toggle(el('export-custom-range'), exportPeriod === 'custom');
+  // Pre-build so Copy can run synchronously inside the tap
+  const refresh = debounce(async () => {
+    const pre = el('export-preview');
+    if (!pre || !pre.isConnected) return;             // sheet was closed during the debounce
+    const my = ++reqId;
+    const r = range();
+    const err = exportRangeError(period, r.from, r.to);
+    if (err) { current = ''; building = false; pre.textContent = err; return; }
+    pre.textContent = 'Building your summary…';
+    try {
+      const text = await buildSummaryText(period, r.from, r.to, !!el('export-include-list')?.checked);
+      if (my !== reqId || !pre.isConnected) return;
+      current = text;
+      pre.textContent = text;
+    } catch (e) {
+      console.error('Summary build failed:', e);
+      if (my !== reqId || !pre.isConnected) return;
+      current = '';
+      pre.textContent = 'Couldn’t build the summary. Please try again.';
+    } finally {
+      if (my === reqId) building = false;
+    }
+  }, 150);
+
+  const scheduleRefresh = () => { current = ''; building = true; refresh(); };
+
+  const notReady = () => showToast(building ? 'Still building your summary — try again in a moment' : 'Pick a valid date range first', 'warning');
+
+  qsa('[data-export-period]', sheet).forEach(btn => btn.addEventListener('click', () => {
+    qsa('[data-export-period]', sheet).forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    period = btn.dataset.exportPeriod;
+    toggle(el('export-custom-range'), period === 'custom');
+    scheduleRefresh();
+  }));
+  ['export-date-from', 'export-date-to', 'export-include-list'].forEach(id => el(id)?.addEventListener('change', scheduleRefresh));
+  scheduleRefresh();
+
+  el('export-summary-download')?.addEventListener('click', () => {
+    if (!current) { notReady(); return; }
+    triggerDownload(new Blob([current], { type: 'text/plain;charset=utf-8' }), `my-ledger-summary-${period}-${todayISO()}.txt`);
+    showToast('Summary downloaded ✓', 'success');
+  });
+
+  el('export-summary-copy')?.addEventListener('click', () => {
+    if (!current) { notReady(); return; }
+    copyTextToClipboard(current).then(ok => {
+      if (ok) { showToast('Summary copied ✓', 'success'); return; }
+      // genuinely blocked: select the preview so a long-press → Copy works, and say so honestly
+      const pre = el('export-preview');
+      if (pre) {
+        const r = document.createRange(); r.selectNodeContents(pre);
+        const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      }
+      showToast('Your browser blocked copying. The text is selected — long-press to copy, or use Download.', 'warning', 5500);
     });
   });
 
-  el('export-csv-btn').addEventListener('click', async () => {
-    const from = el('export-date-from')?.value || '';
-    const to   = el('export-date-to')?.value   || '';
-    await exportCSV(exportPeriod, from, to);
-  });
-
-  el('export-summary-btn').addEventListener('click', async () => {
-    const from    = el('export-date-from')?.value || '';
-    const to      = el('export-date-to')?.value   || '';
-    const summary = await buildSummaryText(exportPeriod, from, to);
-    const preview = el('export-preview');
-
-    // Show preview
-    if (preview) {
-      preview.innerHTML = `
-        <pre style="white-space:pre-wrap;font-family:monospace;
-                    font-size:11px;user-select:text">
-${escapeHTML(summary)}</pre>`;
-    }
-
-    // Try clipboard API
+  el('export-csv-btn')?.addEventListener('click', async () => {
+    const r = range();
+    const err = exportRangeError(period, r.from, r.to);
+    if (err) { showToast(err, 'warning'); return; }
     try {
-      await navigator.clipboard.writeText(summary);
-      showToast('Summary copied to clipboard ✓', 'success');
-    } catch {
-      // Fallback: select the text manually
-      try {
-        const pre      = preview?.querySelector('pre');
-        const range    = document.createRange();
-        const sel      = window.getSelection();
-        if (pre && range && sel) {
-          range.selectNodeContents(pre);
-          sel.removeAllRanges();
-          sel.addRange(range);
-          document.execCommand('copy');
-          sel.removeAllRanges();
-          showToast('Summary copied ✓', 'success');
-        }
-      } catch {
-        showToast('Long press the text above to copy', 'warning', 4000);
-      }
+      await exportCSV(period, r.from, r.to);
+    } catch (e) {
+      console.error('CSV export failed:', e);
+      showToast('Couldn’t create the spreadsheet. Please try again.', 'error');
     }
   });
 
-  el('export-json-btn').addEventListener('click', async () => {
-    const data = await exportAllData();
-    const date = new Date().toISOString().split('T')[0];
-    downloadJSON(data, `my-ledger-backup-${date}.json`);
-    showToast('Backup downloaded ✓', 'success');
+  el('export-json-btn')?.addEventListener('click', async () => {
+    try {
+      downloadJSON(await exportAllData(), `my-ledger-backup-${todayISO()}.json`);
+      showToast('Backup downloaded ✓', 'success');
+    } catch (e) {
+      console.error('Backup export failed:', e);
+      showToast('Couldn’t create the backup. Please try again.', 'error');
+    }
   });
 }
 
@@ -181,184 +225,165 @@ ${escapeHTML(summary)}</pre>`;
 // ============================================
 
 async function exportCSV(period, dateFrom, dateTo) {
-  let transactions = await getAllTransactions();
-  const accounts   = await getAllAccounts();
+  const err = exportRangeError(period, dateFrom, dateTo);
+  if (err) { showToast(err, 'warning'); return; }
 
-  transactions = filterByPeriod(transactions, period, dateFrom, dateTo);
+  const [all, accounts, debts] = await Promise.all([getAllTransactions(), getAllAccounts(), getAllDebts()]);
+  const range = resolveExportRange(period, dateFrom, dateTo, all);   // same rule as the summary
+  const transactions = exportTxInRange(all, range);
 
-  if (transactions.length === 0) {
-    showToast('No transactions in this period', 'warning');
-    return;
-  }
+  if (transactions.length === 0) { showToast('No transactions in this period', 'warning'); return; }
+  const accName = id => (accounts.find(a => a.id === id) || {}).name || '';
+  const debtName = id => (debts.find(d => d.id === id) || {}).person || '';
+  const pad = n => String(n).padStart(2, '0');
 
-  const headers = [
-    'Date','Time','Type','Description','Category',
-    'Amount (GH₵)','Account','Vendor / Person','Note','Status'
-  ];
+  const headers = ['Date', 'Time', 'Type', 'Description', 'Category', 'Amount (GH₵)', 'Money effect (GH₵)',
+                   'Account', 'Vendor / Person', 'Note', 'Status', 'Counts in spending/income'];
+  const typeLabel = { income: 'Income', expense: 'Expense', transfer: 'Transfer', paylater: 'Pay Later', loan: 'Loan' };
 
-  const rows = transactions.map(tx => {
-    const d         = new Date(tx.date);
-    const date      = d.toLocaleDateString('en-GH');
-    const time      = d.toLocaleTimeString('en-GH', {
-      hour: '2-digit', minute: '2-digit'
-    });
-    const typeLabel = {
-      income: 'Income', expense: 'Expense',
-      transfer: 'Transfer', paylater: 'Pay Later'
-    }[tx.type] || tx.type;
-
-    const cat = tx.type === 'transfer'
-      ? 'Transfer'
-      : getCategoryLabel(tx.category, tx.type);
-
-    let accName = '';
-    if (tx.type === 'transfer') {
-      const from = accounts.find(a => a.id === tx.fromAccountId);
-      const to   = accounts.find(a => a.id === tx.toAccountId);
-      accName    = `${from?.name || '?'} → ${to?.name || '?'}`;
-    } else {
-      const acc  = accounts.find(a => a.id === tx.accountId);
-      accName    = acc?.name || '';
-    }
-
-    const status = tx.type === 'paylater'
-      ? (tx.status === 'paid' ? 'Paid' : 'Pending')
-      : '';
+  const rows = [...transactions].sort((a, b) => toTime(a.date) - toTime(b.date)).map(tx => {
+    const d = parseDate(tx.date);
+    const validDate = !isNaN(d.getTime());
+    const amt = parseAmount(tx.amount);
+    const isTransfer = tx.type === 'transfer', isLoan = tx.type === 'loan';
+    const cat = isTransfer ? 'Transfer' : isLoan ? 'Loan' : getCategoryLabel(tx.category, tx.type === 'income' ? 'income' : 'expense');
+    const account = isTransfer ? `${accName(tx.fromAccountId) || '?'} → ${accName(tx.toAccountId) || '?'}` : accName(tx.accountId);
+    let effect = '';
+    if (tx.type === 'income') effect = amt;
+    else if (tx.type === 'expense') effect = -amt;
+    else if (isLoan) effect = tx.direction === 'in' ? amt : -amt;
+    const status = tx.type === 'paylater' ? (tx.status === 'paid' ? 'Paid' : 'Pending')
+                 : isLoan ? (tx.loanRole === 'principal' ? 'Principal' : 'Repayment') : '';
+    let counts = tx.type === 'income' ? 'Income' : tx.type === 'expense' ? 'Spending' : 'No';
+    if ((tx.type === 'income' || tx.type === 'expense') && isAdjustment(tx)) counts = 'No (adjustment)';
 
     return [
-      date, time, typeLabel,
-      tx.description || cat, cat,
-      tx.amount.toFixed(2), accName,
-      tx.vendor || tx.source || '',
-      tx.note || '', status
+      validDate ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` : '',
+      validDate ? `${pad(d.getHours())}:${pad(d.getMinutes())}` : '',
+      typeLabel[tx.type] || tx.type, tx.description || cat, cat,
+      amt.toFixed(2), effect === '' ? '' : effect.toFixed(2),
+      account, tx.vendor || tx.source || (isLoan ? debtName(tx.debtId) : ''), tx.note || '', status, counts
     ];
   });
 
-  const date     = new Date().toISOString().split('T')[0];
-  const filename = `my-ledger-${period}-${date}.csv`;
-  downloadCSV([headers, ...rows], filename);
+  downloadCSV([headers, ...rows], `my-ledger-${period}-${todayISO()}.csv`);
   showToast('CSV downloaded ✓', 'success');
 }
 
 // ============================================
-// SUMMARY TEXT
+// READABLE SUMMARY  (plain-language, written on-device)
 // ============================================
 
-async function buildSummaryText(period, dateFrom, dateTo) {
-  let transactions = await getAllTransactions();
-  const accounts   = await getAllAccountsWithBalances();
-  const savingsIds = getSavingsAccountIds();
+async function buildSummaryText(period, dateFrom, dateTo, includeList = true) {
+  const bad = exportRangeError(period, dateFrom, dateTo);
+  if (bad) return bad;
 
-  transactions = filterByPeriod(transactions, period, dateFrom, dateTo);
+  const m = formatCurrency;
+  const [all, accounts, debtTotals, pending, debts] = await Promise.all([
+    getAllTransactions(), getAllAccountsWithBalances(), getDebtTotals(), getPendingPayLater(), getAllDebts()
+  ]);
+  const debtsById = Object.fromEntries(debts.map(d => [d.id, d]));
 
-  const expenses  = transactions.filter(tx => tx.type === 'expense');
-  const incomes   = transactions.filter(tx => tx.type === 'income');
-  const transfers = transactions.filter(tx => tx.type === 'transfer');
-  const payLaters = transactions.filter(tx =>
-    tx.type === 'paylater' && tx.status === 'pending'
-  );
+  // resolve the range (same rules as the Stats page and the CSV)
+  const range = resolveExportRange(period, dateFrom, dateTo, all);
+  const txs  = exportTxInRange(all, range);
+  const cur  = summarizeTx(txs);
+  const prevRange = period === 'all' ? null : getPreviousRange(range, period);
+  const prev = prevRange ? summarizeTx(filterByRange(all, prevRange)) : null;
+  const pendingTotal = pending.reduce((s, t) => s + parseAmount(t.amount), 0);
+  const items = await buildInsightItems(range, cur, prev, all, debtTotals, pendingTotal, m);
 
-  const totalInc  = incomes.reduce((s, tx)   => s + tx.amount, 0);
-  const totalExp  = expenses.reduce((s, tx)  => s + tx.amount, 0);
-  const totalTx   = transfers.reduce((s, tx) => s + tx.amount, 0);
-  const totalPL   = payLaters.reduce((s, tx) => s + tx.amount, 0);
+  const day = d => d.toLocaleDateString('en-GH', { day: 'numeric', month: 'short', year: 'numeric' });
+  const line = (c = '─', n = 44) => c.repeat(n);
+  const rule = (title) => `\n${title}\n${line()}\n`;
+  const pad = (s, n) => String(s).padEnd(n);
+  const money = v => ('GH₵ ' + formatAmount(v)).padStart(16);
+  const catName = (id, kind) => { const c = getCategoryById(id, kind); return `${iconText(c.icon)} ${c.label}`.trim(); };
 
-  const mainAccounts    = accounts.filter(a => !savingsIds.includes(a.id));
-  const savingsAccounts = accounts.filter(a =>  savingsIds.includes(a.id));
-  const totalBal        = mainAccounts.reduce((s, a) => s + a.balance, 0);
-  const totalSavings    = savingsAccounts.reduce((s, a) => s + a.balance, 0);
+  const days = Math.max(1, Math.ceil((Math.min(range.to, new Date()) - range.from) / 86400000));
+  const rate = cur.income > 0 ? (cur.net / cur.income) * 100 : null;
 
-  const catTotals = {};
-  expenses.forEach(tx => {
-    const key = tx.category || 'other';
-    catTotals[key] = (catTotals[key] || 0) + tx.amount;
-  });
+  let t = '';
+  t += `MY LEDGER — YOUR MONEY IN PLAIN WORDS\n${line('═')}\n`;
+  t += `Period    : ${day(range.from)} – ${day(range.to)}\n`;
+  t += `Created   : ${day(new Date())}   ·   My Ledger v${APP_VERSION}\n`;
 
-  const topCats = Object.entries(catTotals)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 5);
-
-  const periodLabel = {
-    month:  'This Month',
-    week:   'This Week',
-    year:   'This Year',
-    all:    'All Time',
-    custom: `${dateFrom} to ${dateTo}`
-  }[period] || period;
-
-  const now  = new Date();
-  const date = now.toLocaleDateString('en-GH', {
-    day: 'numeric', month: 'long', year: 'numeric'
-  });
-
-  let text = '';
-  text += `MY LEDGER — FINANCIAL SUMMARY\n`;
-  text += `${'='.repeat(35)}\n`;
-  text += `Generated: ${date}\n`;
-  text += `Period: ${periodLabel}\n\n`;
-
-  text += `OVERVIEW\n`;
-  text += `${'-'.repeat(35)}\n`;
-  text += `Total Balance:   GH₵ ${formatAmount(totalBal)}\n`;
-  if (totalSavings > 0) {
-    text += `Total Savings:   GH₵ ${formatAmount(totalSavings)}\n`;
-  }
-  text += `Total Income:    GH₵ ${formatAmount(totalInc)}\n`;
-  text += `Total Expenses:  GH₵ ${formatAmount(totalExp)}\n`;
-  text += `Net Savings:     GH₵ ${formatAmount(totalInc - totalExp)}\n`;
-  if (totalTx > 0) {
-    text += `Transfers:       GH₵ ${formatAmount(totalTx)}\n`;
-  }
-  if (totalPL > 0) {
-    text += `Pay Later Due:   GH₵ ${formatAmount(totalPL)}\n`;
-  }
-  text += `\n`;
-
-  text += `ACCOUNTS\n`;
-  text += `${'-'.repeat(35)}\n`;
-  mainAccounts.forEach(acc => {
-    text += `${acc.name.padEnd(22)} GH₵ ${formatAmount(acc.balance)}\n`;
-  });
-  if (savingsAccounts.length > 0) {
-    text += `\nSAVINGS ACCOUNTS\n`;
-    text += `${'-'.repeat(35)}\n`;
-    savingsAccounts.forEach(acc => {
-      text += `${acc.name.padEnd(22)} GH₵ ${formatAmount(acc.balance)}\n`;
-    });
-  }
-  text += `\n`;
-
-  if (topCats.length > 0) {
-    text += `TOP SPENDING CATEGORIES\n`;
-    text += `${'-'.repeat(35)}\n`;
-    topCats.forEach(([id, amt]) => {
-      const cat   = getCategoryById(id, 'expense');
-      const label = `${cat.icon} ${cat.label}`;
-      text += `${label.padEnd(22)} GH₵ ${formatAmount(amt)}\n`;
-    });
-    text += `\n`;
+  // --- the short version, in sentences
+  t += rule('THE SHORT VERSION');
+  if (cur.income === 0 && cur.expense === 0) {
+    t += 'Nothing was recorded in this period.\n';
+  } else {
+    const s = [];
+    s.push(`You earned ${m(cur.income)} and spent ${m(cur.expense)}` +
+           (cur.income > 0 ? (cur.net >= 0 ? `, so you kept ${m(cur.net)} (${rate.toFixed(0)}% of your income).` : `, so you spent ${m(Math.abs(cur.net))} more than you earned.`) : '.'));
+    if (cur.expenseCount) s.push(`That’s about ${m(cur.expense / days)} a day across ${cur.expenseCount} purchase${cur.expenseCount > 1 ? 's' : ''}.`);
+    t += s.join(' ') + '\n';
+    if (items.length) {
+      t += '\nWhat stands out:\n';
+      items.forEach(i => { t += `  • ${i.text}\n`; });
+    }
   }
 
-  text += `TRANSACTIONS (${transactions.length} total)\n`;
-  text += `${'-'.repeat(35)}\n`;
-  transactions.slice(0, 30).forEach(tx => {
-    const d    = new Date(tx.date);
-    const dStr = d.toLocaleDateString('en-GH', {
-      day: 'numeric', month: 'short'
-    });
-    const sign = tx.type === 'income' ? '+' : '-';
-    const desc = (tx.description ||
-      getCategoryLabel(tx.category, tx.type)).substring(0, 22);
-    text += `${dStr.padEnd(8)} ${sign}GH₵ ${
-      formatAmount(tx.amount).padEnd(12)} ${desc}\n`;
-  });
-
-  if (transactions.length > 30) {
-    text += `... and ${transactions.length - 30} more\n`;
+  // --- where money went / came from
+  const topCats = Object.entries(cur.byCat).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  if (topCats.length) {
+    t += rule('WHERE YOUR MONEY WENT');
+    topCats.forEach(([id, v]) => { t += `${pad(catName(id, 'expense'), 26)}${money(v)}  ${((v / cur.expense) * 100).toFixed(0).padStart(3)}%\n`; });
+  }
+  const inc = Object.entries(cur.incomeByCat).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  if (inc.length) {
+    t += rule('WHERE IT CAME FROM');
+    inc.forEach(([id, v]) => { t += `${pad(catName(id, 'income'), 26)}${money(v)}\n`; });
+  }
+  const vendors = Object.values(cur.byVendor).sort((a, b) => b.total - a.total).slice(0, 5);
+  if (vendors.length) {
+    t += rule('TOP PLACES YOU SPENT');
+    vendors.forEach(v => { t += `${pad(v.name.slice(0, 24), 26)}${money(v.total)}  ${v.count}×\n`; });
   }
 
-  text += `\n${'='.repeat(35)}\n`;
-  text += `My Ledger v1.0.0\n`;
+  // --- balances & obligations (as they are today)
+  const savingsIds = getSavingsAccountIds(), excluded = getExcludedAccountIds();
+  const live = accounts.filter(a => !a.archived);
+  t += rule('YOUR ACCOUNTS TODAY');
+  live.filter(a => !savingsIds.includes(a.id)).forEach(a => { t += `${pad(a.name.slice(0, 24), 26)}${money(a.balance)}${excluded.includes(a.id) ? '  (excluded)' : ''}\n`; });
+  const sav = live.filter(a => savingsIds.includes(a.id));
+  if (sav.length) { t += '\nSavings\n'; sav.forEach(a => { t += `${pad(a.name.slice(0, 24), 26)}${money(a.balance)}\n`; }); }
+  const main = live.filter(a => !savingsIds.includes(a.id) && !excluded.includes(a.id)).reduce((s, a) => s + a.balance, 0);
+  t += `${line('·')}\n${pad('Total (main accounts)', 26)}${money(main)}\n`;
 
-  return text;
+  if (pendingTotal > 0 || debtTotals.owedToMe > 0 || debtTotals.iOwe > 0) {
+    t += rule('WHAT’S OWED');
+    if (pendingTotal > 0)         t += `${pad('You owe on Pay Later', 26)}${money(pendingTotal)}\n`;
+    if (debtTotals.iOwe > 0)      t += `${pad('You owe (debts)', 26)}${money(debtTotals.iOwe)}\n`;
+    if (debtTotals.owedToMe > 0)  t += `${pad('People owe you', 26)}${money(debtTotals.owedToMe)}\n`;
+  }
+
+  // --- the list (paid Pay Later items appear once, as their payment entry)
+  if (includeList && txs.length) {
+    const isSettled = exportSettledPayLaterFilter(all);
+    const listTxs = txs.filter(tx => !isSettled(tx));
+    if (listTxs.length) {
+      const accName = id => (accounts.find(a => a.id === id) || {}).name || '?';
+      const LIMIT = 150;
+      t += rule(`TRANSACTIONS (${listTxs.length})`);
+      [...listTxs].sort((a, b) => toTime(b.date) - toTime(a.date)).slice(0, LIMIT).forEach(tx => {
+        const d = describeTx(tx, null, accounts, debtsById);
+        const dt = parseDate(tx.date).toLocaleDateString('en-GH', { day: '2-digit', month: 'short' });
+        const pendingPL = tx.type === 'paylater';          // still unpaid: the money hasn't left yet
+        const sign = tx.type === 'income' ? '+'
+                   : tx.type === 'expense' ? '-'
+                   : pendingPL ? '…'
+                   : tx.type === 'loan' ? (tx.direction === 'in' ? '+' : '-') : '⇄';
+        const tag = pendingPL ? ' [pending]'
+                  : ((tx.type === 'income' || tx.type === 'expense') && isAdjustment(tx)) ? ' [adjustment]' : '';
+        const label = String(d.title || '').slice(0, Math.max(6, 26 - tag.length)) + tag;
+        const acct = (tx.type === 'transfer' || !tx.accountId) ? '' : accName(tx.accountId);
+        t += `${dt}  ${sign}${formatAmount(parseAmount(tx.amount)).padStart(11)}  ${pad(label, 27)}${acct}\n`;
+      });
+      if (listTxs.length > LIMIT) t += `… and ${listTxs.length - LIMIT} more (use the CSV export for everything)\n`;
+    }
+  }
+
+  t += `\n${line('═')}\nGenerated on your device. Nothing was sent anywhere.\n`;
+  return t;
 }
