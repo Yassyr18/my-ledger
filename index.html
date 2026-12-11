@@ -8,14 +8,21 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="My Ledger" />
   <meta name="theme-color" content="#0A0A0F" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss:; frame-src https:; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="referrer" content="no-referrer" />
   <title>My Ledger</title>
   <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="96x96" href="icons/icon-96.png" />
+  <script src="js/version.js"></script>
+  <script src="js/logger.js"></script>
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
 
+
   <div id="app">
+
 
     <!-- SPLASH -->
     <div id="splash">
@@ -25,6 +32,7 @@
         <p>Your personal finance tracker</p>
       </div>
     </div>
+
 
     <!-- SYNC LOGIN -->
     <div id="sync-login-screen" class="screen hidden">
@@ -47,12 +55,13 @@
       </div>
     </div>
 
+
     <!-- ONBOARDING -->
     <div id="onboarding" class="screen hidden">
       <div class="onboarding-content">
         <div class="onboarding-slide active" data-slide="0">
           <div class="onboard-icon">👋</div>
-          <h2>Welcome, Yasir Arafat!</h2>
+          <h2>Welcome to My Ledger!</h2>
           <p>Track every cedi you earn and spend — simply and privately.</p>
         </div>
         <div class="onboarding-slide" data-slide="1">
@@ -82,6 +91,7 @@
         <button id="onboard-next" class="btn-primary">Next</button>
       </div>
     </div>
+
 
     <!-- PIN SCREEN -->
     <div id="pin-screen" class="screen hidden">
@@ -113,8 +123,10 @@
       </div>
     </div>
 
+
     <!-- MAIN APP -->
     <div id="main-app" class="hidden">
+
 
       <!-- TOP BAR -->
       <header id="top-bar">
@@ -153,6 +165,7 @@
             </svg>
           </div>
 
+
           <!-- REFRESH BUTTON -->
           <button class="refresh-btn icon-btn" id="refresh-btn"
                   title="Refresh">
@@ -164,6 +177,7 @@
                        M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
             </svg>
           </button>
+
 
           <button class="icon-btn" id="search-toggle" aria-label="Search">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -181,6 +195,7 @@
         </div>
       </header>
 
+
       <!-- SEARCH BAR -->
       <div id="search-bar" class="hidden">
         <div class="search-input-wrap">
@@ -190,22 +205,25 @@
           </svg>
           <input type="text" id="search-input"
                  placeholder="Search transactions..." />
-          <button id="search-close">✕</button>
+          <button id="search-close" aria-label="Close search">✕</button>
         </div>
         <div id="search-results"></div>
       </div>
 
+
       <!-- PAGES -->
       <main id="pages">
+
 
         <!-- HOME PAGE -->
         <section id="page-home" class="page active">
           <div class="page-scroll">
 
+
             <!-- HERO CARD -->
             <div class="hero-card">
               <div class="hero-greeting" id="greeting">
-                Good morning, Yasir! 👋
+                Welcome back 👋
               </div>
               <div class="hero-label">Total Balance</div>
               <div class="hero-balance-row">
@@ -227,8 +245,10 @@
               <div class="hero-period">This month</div>
             </div>
 
+
             <!-- SAVINGS CARD -->
             <div id="savings-card-container" class="hidden"></div>
+
 
             <!-- ACCOUNTS SCROLL -->
             <div class="section-header">
@@ -236,6 +256,7 @@
               <button class="section-link" id="go-accounts">See all</button>
             </div>
             <div class="accounts-scroll" id="accounts-scroll"></div>
+
 
             <!-- PAY LATER BANNER -->
             <div id="pay-later-banner" class="hidden">
@@ -252,6 +273,7 @@
                 </button>
               </div>
             </div>
+
 
             <!-- QUICK ACTIONS -->
             <div class="quick-actions">
@@ -273,6 +295,7 @@
               </button>
             </div>
 
+
             <!-- RECENT TRANSACTIONS -->
             <div class="section-header">
               <span>Recent</span>
@@ -286,15 +309,18 @@
               </div>
             </div>
 
+
             <!-- INSIGHT -->
             <div id="insight-card" class="insight-card hidden">
               <div class="insight-icon">💡</div>
               <div class="insight-text" id="insight-text"></div>
             </div>
 
+
             <div class="bottom-spacer"></div>
           </div>
         </section>
+
 
         <!-- TRANSACTIONS PAGE -->
         <section id="page-transactions" class="page hidden">
@@ -331,6 +357,7 @@
           </div>
         </section>
 
+
         <!-- STATS PAGE -->
         <section id="page-stats" class="page hidden">
           <div class="page-scroll">
@@ -338,8 +365,18 @@
               <button class="period-btn active" data-period="month">Month</button>
               <button class="period-btn" data-period="week">Week</button>
               <button class="period-btn" data-period="year">Year</button>
-              <button class="period-btn" data-period="all">All Time</button>
+              <button class="period-btn" data-period="all">All</button>
+              <button class="period-btn" data-period="custom">Custom</button>
             </div>
+            <div id="stats-custom-range" class="custom-date-range hidden">
+              <input type="date" id="stats-date-from" class="date-input" aria-label="From date" />
+              <span>to</span>
+              <input type="date" id="stats-date-to" class="date-input" aria-label="To date" />
+              <button class="btn-accent-small" id="stats-apply-range" type="button">Apply</button>
+            </div>
+            <div class="stats-range-label" id="stats-range-label" aria-live="polite"></div>
+
+
             <div class="stats-summary">
               <div class="stat-card income">
                 <div class="stat-label">Income</div>
@@ -358,6 +395,17 @@
                 <div class="stat-value" id="stat-paylater">GH₵ 0.00</div>
               </div>
             </div>
+
+
+            <div class="hl-grid" id="stats-highlights"></div>
+
+
+            <div class="chart-card">
+              <div class="chart-title">What stands out</div>
+              <div id="stats-insights" class="insight-list"></div>
+            </div>
+
+
             <div class="chart-card">
               <div class="chart-title">Spending by Category</div>
               <canvas id="chart-category" width="300" height="300"></canvas>
@@ -366,6 +414,30 @@
             <div class="chart-card">
               <div class="chart-title">Income vs Expenses</div>
               <canvas id="chart-monthly" width="300" height="200"></canvas>
+            </div>
+            <div class="chart-card">
+              <div class="chart-title">Balance over time</div>
+              <canvas id="chart-networth" width="300" height="180"></canvas>
+            </div>
+            <div class="chart-card">
+              <div class="chart-title">Spending by weekday</div>
+              <div id="weekday-bars" class="weekday-bars"></div>
+            </div>
+            <div class="chart-card">
+              <div class="chart-title">Needs vs wants</div>
+              <div id="needs-wants"></div>
+            </div>
+            <div class="chart-card">
+              <div class="chart-title">Top places & people</div>
+              <div id="top-vendors" class="top-categories-list"></div>
+            </div>
+            <div class="chart-card">
+              <div class="chart-title">Biggest expenses</div>
+              <div id="biggest-expenses"></div>
+            </div>
+            <div class="chart-card">
+              <div class="chart-title">Owed to you / you owe</div>
+              <div id="stats-exposure"></div>
             </div>
             <div class="chart-card">
               <div class="chart-title">Balance by Account</div>
@@ -378,6 +450,7 @@
             <div class="bottom-spacer"></div>
           </div>
         </section>
+
 
         <!-- PAY LATER PAGE -->
         <section id="page-paylater" class="page hidden">
@@ -392,6 +465,7 @@
                 <span class="pl-sum-value" id="pl-count">0</span>
               </div>
             </div>
+
 
             <!-- FILTER + BULK SELECT BAR -->
             <div class="bulk-select-bar">
@@ -408,10 +482,12 @@
               </button>
             </div>
 
+
             <div id="paylater-list" class="transactions-list"></div>
             <div class="bottom-spacer"></div>
           </div>
         </section>
+
 
         <!-- ACCOUNTS PAGE -->
         <section id="page-accounts" class="page hidden">
@@ -427,6 +503,7 @@
             <div class="bottom-spacer"></div>
           </div>
         </section>
+
 
         <!-- BUDGETS PAGE -->
         <section id="page-budgets" class="page hidden">
@@ -465,6 +542,7 @@
             <div class="bottom-spacer"></div>
           </div>
         </section>
+
 
         <!-- MORE PAGE -->
         <section id="page-more" class="page hidden">
@@ -513,10 +591,33 @@
                 <span class="more-item-arrow">›</span>
               </button>
             </div>
-            <div class="app-version">My Ledger v1.0.0</div>
+            <div class="app-version" id="app-version-more">My Ledger</div>
             <div class="bottom-spacer"></div>
           </div>
         </section>
+
+
+        <!-- HELP PAGE -->
+        <section id="page-help" class="page subpage hidden">
+          <div class="subpage-header">
+            <button class="back-btn" data-back="settings">‹ Back</button>
+            <span>How to use</span>
+            <span></span>
+          </div>
+          <div class="page-scroll">
+            <div class="help-top">
+              <div class="help-version" id="help-version"></div>
+              <input type="search" id="help-search" class="form-input" placeholder="Search the guide…" aria-label="Search the guide" autocomplete="off" />
+              <div class="export-actions" style="margin-top:10px">
+                <button class="btn-ghost" id="help-download-html" type="button">⬇️ Download (.html)</button>
+                <button class="btn-ghost" id="help-download-md" type="button">⬇️ Markdown</button>
+              </div>
+            </div>
+            <div id="help-content"></div>
+            <div class="bottom-spacer"></div>
+          </div>
+        </section>
+
 
         <!-- GOALS PAGE -->
         <section id="page-goals" class="page subpage hidden">
@@ -530,6 +631,7 @@
             <div class="bottom-spacer"></div>
           </div>
         </section>
+
 
         <!-- DEBTS PAGE -->
         <section id="page-debts" class="page subpage hidden">
@@ -552,6 +654,7 @@
           </div>
         </section>
 
+
         <!-- RECURRING PAGE -->
         <section id="page-recurring" class="page subpage hidden">
           <div class="subpage-header">
@@ -565,6 +668,7 @@
           </div>
         </section>
 
+
         <!-- SETTINGS PAGE -->
         <section id="page-settings" class="page subpage hidden">
           <div class="subpage-header">
@@ -574,137 +678,222 @@
           </div>
           <div class="page-scroll">
 
+
             <div class="settings-section-title">Profile</div>
             <div class="settings-group">
               <div class="settings-item">
                 <span>Name</span>
                 <div class="settings-item-right">
-                  <span id="settings-name-display">Yasir Arafat</span>
-                  <button class="settings-edit-btn" id="edit-name-btn">
-                    Edit
-                  </button>
+                  <span id="settings-name-display">Set your name</span>
+                  <button class="settings-edit-btn" id="edit-name-btn" type="button">Edit</button>
                 </div>
               </div>
             </div>
 
-            <div class="settings-section-title">Appearance</div>
+
+            <div class="settings-section-title">Appearance &amp; feel</div>
             <div class="settings-group">
               <div class="settings-item">
                 <span>Light Mode</span>
-                <label class="toggle">
-                  <input type="checkbox" id="theme-toggle" />
-                  <span class="toggle-slider"></span>
-                </label>
+                <label class="toggle"><input type="checkbox" id="theme-toggle" /><span class="toggle-slider"></span></label>
+              </div>
+              <div class="settings-item">
+                <span>Show Pesewas</span>
+                <label class="toggle"><input type="checkbox" id="show-pesewas" /><span class="toggle-slider"></span></label>
+              </div>
+              <div class="settings-item">
+                <span>Haptic feedback<small class="settings-hint">Small vibrations on taps</small></span>
+                <label class="toggle"><input type="checkbox" id="haptics-toggle" /><span class="toggle-slider"></span></label>
               </div>
             </div>
 
-            <div class="settings-section-title">Security</div>
+
+            <div class="settings-section-title">Privacy &amp; security</div>
             <div class="settings-group">
               <div class="settings-item">
-                <span>PIN Lock</span>
-                <label class="toggle">
-                  <input type="checkbox" id="pin-toggle" />
-                  <span class="toggle-slider"></span>
-                </label>
+                <span>Hide all balances<small class="settings-hint">Privacy mode: hides your balances</small></span>
+                <label class="toggle"><input type="checkbox" id="hide-balances" /><span class="toggle-slider"></span></label>
               </div>
-              <div class="settings-item" id="change-pin-row"
-                   style="display:none">
+              <div class="settings-item">
+                <span>PIN Lock</span>
+                <label class="toggle"><input type="checkbox" id="pin-toggle" /><span class="toggle-slider"></span></label>
+              </div>
+              <div class="settings-item hidden" id="change-pin-row">
                 <span>Change PIN</span>
-                <button class="settings-edit-btn" id="change-pin-btn">
-                  Change
-                </button>
+                <button class="settings-edit-btn" id="change-pin-btn" type="button">Change</button>
+              </div>
+              <div class="settings-item hidden" id="autolock-row">
+                <span>Auto-lock</span>
+                <select id="auto-lock-select" class="settings-select" aria-label="Auto-lock">
+                  <option value="0">Immediately</option>
+                  <option value="1">After 1 minute</option>
+                  <option value="5">After 5 minutes</option>
+                  <option value="15">After 15 minutes</option>
+                  <option value="-1">Never</option>
+                </select>
               </div>
             </div>
+
+
+            <div class="settings-section-title">Dates &amp; defaults</div>
+            <div class="settings-group">
+              <div class="settings-item">
+                <span>Week starts on</span>
+                <select id="week-start" class="settings-select" aria-label="Week starts on">
+                  <option value="mon">Monday</option><option value="sun">Sunday</option>
+                </select>
+              </div>
+              <div class="settings-item">
+                <span>Month starts on day<small class="settings-hint">For salary-cycle months</small></span>
+                <select id="month-start-day" class="settings-select" aria-label="Month starts on day">
+                                    <option value="1">1</option>
+                  <option value="2">2</option>
+                  <option value="3">3</option>
+                  <option value="4">4</option>
+                  <option value="5">5</option>
+                  <option value="6">6</option>
+                  <option value="7">7</option>
+                  <option value="8">8</option>
+                  <option value="9">9</option>
+                  <option value="10">10</option>
+                  <option value="11">11</option>
+                  <option value="12">12</option>
+                  <option value="13">13</option>
+                  <option value="14">14</option>
+                  <option value="15">15</option>
+                  <option value="16">16</option>
+                  <option value="17">17</option>
+                  <option value="18">18</option>
+                  <option value="19">19</option>
+                  <option value="20">20</option>
+                  <option value="21">21</option>
+                  <option value="22">22</option>
+                  <option value="23">23</option>
+                  <option value="24">24</option>
+                  <option value="25">25</option>
+                  <option value="26">26</option>
+                  <option value="27">27</option>
+                  <option value="28">28</option>
+                </select>
+              </div>
+              <div class="settings-item">
+                <span>Default Expense Account</span>
+                <select id="default-expense-account" class="settings-select"><option value="">None</option></select>
+              </div>
+              <div class="settings-item">
+                <span>Default Income Account</span>
+                <select id="default-income-account" class="settings-select"><option value="">None</option></select>
+              </div>
+            </div>
+
+
+            <div class="settings-section-title">Customise</div>
+            <div class="settings-group">
+              <button class="settings-item" id="manage-categories-btn" type="button">
+                <span>Manage Categories &amp; Icons</span><span class="more-item-arrow">›</span>
+              </button>
+              <button class="settings-item" id="manage-vendors-btn" type="button">
+                <span>Manage Vendors / People</span><span class="more-item-arrow">›</span>
+              </button>
+              <button class="settings-item" id="manage-account-inclusion-btn" type="button">
+                <span>Total Balance Accounts</span><span class="more-item-arrow">›</span>
+              </button>
+            </div>
+
+
+            <div class="settings-section-title">Smart categories</div>
+            <div class="settings-group">
+              <div class="settings-item">
+                <span>Smart suggestions<small class="settings-hint">Learns from your own entries, on this device</small></span>
+                <label class="toggle"><input type="checkbox" id="smart-toggle" /><span class="toggle-slider"></span></label>
+              </div>
+              <button class="settings-item" id="smart-cleanup-btn" type="button">
+                <span>Clean up categories</span><span class="settings-count" id="smart-cleanup-count"></span><span class="more-item-arrow">›</span>
+              </button>
+              <button class="settings-item" id="smart-reset-btn" type="button">
+                <span>Reset learned suggestions</span><span class="more-item-arrow">›</span>
+              </button>
+            </div>
+
 
             <div class="settings-section-title">Sync</div>
             <div class="settings-group">
               <div class="settings-item">
                 <span>Cloud Sync</span>
-                <span id="sync-state-label"
-                      style="font-size:13px;color:var(--text2)">
-                  Checking...
-                </span>
+                <span id="sync-state-label" style="font-size:13px;color:var(--text2)">Checking...</span>
+              </div>
+              <div class="settings-item">
+                <span>Account</span>
+                <span id="sync-account-label" style="font-size:13px;color:var(--text2)">Not signed in</span>
               </div>
               <div class="settings-item">
                 <span>Last Synced</span>
-                <span id="last-synced-label"
-                      style="font-size:13px;color:var(--text2)">
-                  Never
-                </span>
+                <span id="last-synced-label" style="font-size:13px;color:var(--text2)">Never</span>
               </div>
-              <button class="settings-item" id="force-sync-btn">
-                <span>Sync Now</span>
-                <span class="more-item-arrow">›</span>
+              <button class="settings-item" id="force-sync-btn" type="button">
+                <span>Sync Now</span><span class="more-item-arrow">›</span>
               </button>
-            </div>
-
-            <div class="settings-section-title">Preferences</div>
-            <div class="settings-group">
-              <div class="settings-item">
-                <span>Default Expense Account</span>
-                <select id="default-expense-account"
-                        class="settings-select">
-                  <option value="">None</option>
-                </select>
+              <div id="sync-signout-row">              <button class="settings-item" id="sync-signout-btn" type="button">
+                <span>Sign out of sync</span><span class="more-item-arrow">›</span>
+              </button>
+              <button class="settings-item settings-danger" id="wipe-cloud-btn" type="button">
+                <span>Delete cloud copy</span><span class="more-item-arrow">›</span>
+              </button>
               </div>
-              <div class="settings-item">
-                <span>Default Income Account</span>
-                <select id="default-income-account"
-                        class="settings-select">
-                  <option value="">None</option>
-                </select>
-              </div>
-              <div class="settings-item">
-                <span>Show Pesewas</span>
-                <label class="toggle">
-                  <input type="checkbox" id="show-pesewas" checked />
-                  <span class="toggle-slider"></span>
-                </label>
-              </div>
-              <div class="settings-item">
-                <span>Hide All Balances</span>
-                <label class="toggle">
-                  <input type="checkbox" id="hide-balances" />
-                  <span class="toggle-slider"></span>
-                </label>
+              <div id="sync-signin-row" class="hidden">              <button class="settings-item" id="sync-signin-btn" type="button">
+                <span>Sign in with Google</span><span class="more-item-arrow">›</span>
+              </button>
               </div>
             </div>
 
-            <div class="settings-section-title">Customise</div>
-            <div class="settings-group">
-              <button class="settings-item" id="manage-categories-btn">
-                <span>Manage Categories</span>
-                <span class="more-item-arrow">›</span>
-              </button>
-              <button class="settings-item" id="manage-vendors-btn">
-                <span>Manage Vendors / People</span>
-                <span class="more-item-arrow">›</span>
-              </button>
-              <button class="settings-item"
-                      id="manage-account-inclusion-btn">
-                <span>Total Balance Accounts</span>
-                <span class="more-item-arrow">›</span>
-              </button>
-            </div>
 
             <div class="settings-section-title">Data</div>
             <div class="settings-group">
-              <button class="settings-item" id="hard-refresh-btn">
-                <span>Full App Refresh</span>
-                <span class="more-item-arrow">›</span>
+              <button class="settings-item" id="health-check-btn" type="button">
+                <span>Data Health check</span><span class="more-item-arrow">›</span>
               </button>
-              <button class="settings-item settings-danger"
-                      id="clear-data-btn">
-                <span>Clear All Data</span>
-                <span class="more-item-arrow">›</span>
+              <button class="settings-item" id="download-logs-btn" type="button">
+                <span>Download error log</span><span class="settings-count" id="log-count-label"></span><span class="more-item-arrow">›</span>
+              </button>
+              <button class="settings-item" id="clear-logs-btn" type="button">
+                <span>Clear error log</span><span class="more-item-arrow">›</span>
               </button>
             </div>
+
+
+            <div class="settings-section-title">Help &amp; app</div>
+            <div class="settings-group">
+              <button class="settings-item" id="go-help-s" type="button">
+                <span>How to use My Ledger</span><span class="more-item-arrow">›</span>
+              </button>
+              <button class="settings-item" id="check-update-btn" type="button">
+                <span>Check for update</span><span class="more-item-arrow">›</span>
+              </button>
+              <button class="settings-item" id="hard-refresh-btn" type="button">
+                <span>Full App Refresh</span><span class="more-item-arrow">›</span>
+              </button>
+              <div class="settings-item">
+                <span>Version</span>
+                <span id="app-version-label" style="font-size:13px;color:var(--text2)"></span>
+              </div>
+            </div>
+
+
+            <div class="settings-section-title">Danger zone</div>
+            <div class="settings-group">
+              <button class="settings-item settings-danger" id="clear-data-btn" type="button">
+                <span>Clear All Data</span><span class="more-item-arrow">›</span>
+              </button>
+            </div>
+
 
             <div class="bottom-spacer"></div>
           </div>
         </section>
 
+
       </main>
+
 
       <!-- BOTTOM NAV -->
       <nav id="bottom-nav">
@@ -755,6 +944,7 @@
         </button>
       </nav>
 
+
       <!-- FAB MENU -->
       <div id="fab-menu" class="hidden">
         <div class="fab-overlay"></div>
@@ -778,18 +968,21 @@
         </div>
       </div>
 
+
     </div><!-- end main-app -->
   </div><!-- end app -->
 
+
   <!-- ==================== MODALS ==================== -->
 
+
   <!-- TRANSACTION MODAL -->
-  <div id="transaction-modal" class="modal hidden">
+  <div id="transaction-modal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-backdrop"></div>
     <div class="modal-sheet">
       <div class="modal-handle"></div>
       <div class="modal-header">
-        <button class="modal-close">✕</button>
+        <button class="modal-close" aria-label="Close">✕</button>
         <span class="modal-title" id="transaction-modal-title">
           Add Expense
         </span>
@@ -798,6 +991,13 @@
       <div class="modal-body">
         <input type="hidden" id="transaction-id"   value="" />
         <input type="hidden" id="transaction-type" value="expense" />
+        <input type="hidden" id="transaction-momoid" value="" />
+
+
+        <div id="momo-paste-row" class="momo-paste-row">
+          <button type="button" class="btn-ghost momo-paste-btn" id="momo-paste-btn">📲 Paste SMS</button>
+        </div>
+
 
         <div class="amount-input-wrap">
           <span class="amount-currency">GH₵</span>
@@ -806,63 +1006,81 @@
                  step="0.01" min="0" inputmode="decimal" />
         </div>
 
+
         <div class="form-group" id="account-group">
-          <label>Account</label>
+          <label for="transaction-account">Account</label>
           <select id="transaction-account" class="form-select"></select>
         </div>
 
+
         <div class="form-group hidden" id="transfer-from-group">
-          <label>From Account</label>
+          <label for="transfer-from">From Account</label>
           <select id="transfer-from" class="form-select"></select>
         </div>
         <div class="form-group hidden" id="transfer-to-group">
-          <label>To Account</label>
+          <label for="transfer-to">To Account</label>
           <select id="transfer-to" class="form-select"></select>
         </div>
         <div class="form-group hidden" id="transfer-fee-group">
-          <label>Transfer Fee (GH₵)</label>
+          <label for="transfer-fee">Transfer Fee (GH₵)</label>
           <input type="number" id="transfer-fee" class="form-input"
        placeholder="0.00" step="0.01" min="0"
-       inputmode="decimal" value="0.00" />
+       inputmode="decimal" value="" />
         </div>
+
+
+        <div class="form-group hidden" id="expense-fee-group">
+          <label for="expense-fee">Fee / charge (GH₵, optional)</label>
+          <input type="number" id="expense-fee" class="form-input"
+                 placeholder="0.00" step="0.01" min="0" inputmode="decimal" />
+        </div>
+
 
         <div class="form-group" id="category-group">
           <label>Category</label>
+          <div id="smart-suggest" class="smart-suggest hidden" aria-live="polite"></div>
           <div class="category-grid" id="category-grid"></div>
         </div>
 
+
         <div class="form-group">
-          <label>Description</label>
+          <label for="transaction-description">Description</label>
           <input type="text" id="transaction-description"
                  class="form-input"
                  placeholder="What was this for?" />
+          <div id="smart-known" class="smart-suggest hidden" aria-live="polite"></div>
         </div>
 
+
         <div class="form-group" id="vendor-group">
-          <label>Vendor / Person</label>
+          <label for="transaction-vendor">Vendor / Person</label>
           <input type="text" id="transaction-vendor"
                  class="form-input"
                  placeholder="Type or select below..." />
         </div>
 
+
         <div class="form-group hidden" id="source-group">
-          <label>From (Person / Company)</label>
+          <label for="transaction-source">From (Person / Company)</label>
           <input type="text" id="transaction-source"
                  class="form-input"
                  placeholder="e.g. My Boss, Client name" />
         </div>
 
+
         <div class="form-group">
-          <label>Date & Time</label>
+          <label for="transaction-date">Date & Time</label>
           <input type="datetime-local" id="transaction-date"
                  class="form-input" />
         </div>
 
+
         <div class="form-group">
-          <label>Note (optional)</label>
+          <label for="transaction-note">Note (optional)</label>
           <textarea id="transaction-note" class="form-textarea"
                     placeholder="Any extra details..."></textarea>
         </div>
+
 
         <div class="form-group" id="necessity-group">
           <label>Need or Want?</label>
@@ -874,6 +1092,7 @@
             <span>Want</span>
           </div>
         </div>
+
 
         <div class="form-group">
           <div class="form-row-toggle">
@@ -894,32 +1113,36 @@
           </div>
         </div>
 
+
         <div class="form-bottom-space"></div>
       </div>
     </div>
   </div>
 
+
   <!-- ACCOUNT MODAL -->
-  <div id="account-modal" class="modal hidden">
+  <div id="account-modal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-backdrop"></div>
     <div class="modal-sheet">
       <div class="modal-handle"></div>
       <div class="modal-header">
-        <button class="modal-close">✕</button>
+        <button class="modal-close" aria-label="Close">✕</button>
         <span class="modal-title" id="account-modal-title">Add Account</span>
         <button class="modal-save" id="account-save-btn">Save</button>
       </div>
       <div class="modal-body">
         <input type="hidden" id="account-id" value="" />
 
+
         <div class="form-group">
-          <label>Account Name</label>
+          <label for="account-name">Account Name</label>
           <input type="text" id="account-name" class="form-input"
                  placeholder="e.g. MTN MoMo Main" />
         </div>
 
+
         <div class="form-group">
-          <label>Account Type</label>
+          <label for="account-type">Account Type</label>
           <select id="account-type" class="form-select">
             <option value="momo">Mobile Money</option>
             <option value="bank">Bank Account</option>
@@ -929,8 +1152,9 @@
           </select>
         </div>
 
+
         <div class="form-group" id="bank-name-group">
-          <label>Bank Name</label>
+          <label for="account-bank">Bank Name</label>
           <select id="account-bank" class="form-select">
             <option value="">Select Bank</option>
             <option value="GCB Bank">GCB Bank</option>
@@ -953,13 +1177,26 @@
           </select>
         </div>
 
+
         <div class="form-group">
-          <label>Starting Balance (GH₵)</label>
+          <label for="account-balance">Starting Balance (GH₵)</label>
           <input type="number" id="account-balance" class="form-input"
-                 placeholder="0.00" step="0.01" min="0"
+                 placeholder="0.00" step="0.01"
                  inputmode="decimal" />
+          <div class="field-hint">Use a minus for overdrafts or credit (for example -300).</div>
         </div>
 
+
+        <div class="form-group" id="account-logo-group">
+          <label>Logo</label>
+          <div class="logo-row">
+            <span id="account-logo-preview" class="logo-preview"></span>
+            <button type="button" class="btn-ghost" id="account-logo-upload">Upload logo</button>
+            <button type="button" class="btn-ghost hidden" id="account-logo-remove">Use default</button>
+          </div>
+          <input type="file" id="account-logo-file" accept="image/*" class="hidden" />
+          <div class="field-hint">Known banks and MoMo get a badge automatically. Upload your own image for the exact logo.</div>
+        </div>
         <div class="form-group">
           <label>Account Color</label>
           <div class="color-picker" id="account-color-picker">
@@ -982,6 +1219,7 @@
           </div>
         </div>
 
+
         <!-- SAVINGS TOGGLE -->
         <div class="form-group">
           <div class="form-row-toggle">
@@ -999,6 +1237,7 @@
             </label>
           </div>
         </div>
+
 
         <!-- EXCLUDE FROM TOTAL TOGGLE -->
         <div class="form-group">
@@ -1018,24 +1257,27 @@
           </div>
         </div>
 
+
         <div class="form-group">
-          <label>Notes (optional)</label>
+          <label for="account-notes">Notes (optional)</label>
           <input type="text" id="account-notes" class="form-input"
                  placeholder="Any notes..." />
         </div>
+
 
         <div class="form-bottom-space"></div>
       </div>
     </div>
   </div>
 
+
   <!-- PAY NOW MODAL -->
-  <div id="paynow-modal" class="modal hidden">
+  <div id="paynow-modal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-backdrop"></div>
     <div class="modal-sheet">
       <div class="modal-handle"></div>
       <div class="modal-header">
-        <button class="modal-close">✕</button>
+        <button class="modal-close" aria-label="Close">✕</button>
         <span class="modal-title">Pay Now</span>
         <button class="modal-save" id="paynow-save-btn">Confirm</button>
       </div>
@@ -1043,21 +1285,21 @@
         <input type="hidden" id="paynow-paylater-id" value="" />
         <div class="paynow-summary" id="paynow-summary"></div>
         <div class="form-group">
-          <label>Pay From Account</label>
+          <label for="paynow-account">Pay From Account</label>
           <select id="paynow-account" class="form-select"></select>
         </div>
         <div class="form-group">
-          <label>Amount Paid (GH₵)</label>
+          <label for="paynow-amount">Amount Paid (GH₵)</label>
           <input type="number" id="paynow-amount" class="form-input"
                  step="0.01" min="0" inputmode="decimal" />
         </div>
         <div class="form-group">
-          <label>Date Paid</label>
+          <label for="paynow-date">Date Paid</label>
           <input type="datetime-local" id="paynow-date"
                  class="form-input" />
         </div>
         <div class="form-group">
-          <label>Note (optional)</label>
+          <label for="paynow-note">Note (optional)</label>
           <input type="text" id="paynow-note" class="form-input"
                  placeholder="Payment note..." />
         </div>
@@ -1066,24 +1308,25 @@
     </div>
   </div>
 
+
   <!-- BUDGET MODAL -->
-  <div id="budget-modal" class="modal hidden">
+  <div id="budget-modal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-backdrop"></div>
     <div class="modal-sheet">
       <div class="modal-handle"></div>
       <div class="modal-header">
-        <button class="modal-close">✕</button>
+        <button class="modal-close" aria-label="Close">✕</button>
         <span class="modal-title" id="budget-modal-title">Set Budget</span>
         <button class="modal-save" id="budget-save-btn">Save</button>
       </div>
       <div class="modal-body">
         <input type="hidden" id="budget-id" value="" />
         <div class="form-group" id="budget-category-group">
-          <label>Category</label>
+          <label for="budget-category">Category</label>
           <select id="budget-category" class="form-select"></select>
         </div>
         <div class="form-group">
-          <label>Budget Amount (GH₵)</label>
+          <label for="budget-amount">Budget Amount (GH₵)</label>
           <input type="number" id="budget-amount" class="form-input"
                  placeholder="0.00" step="0.01" min="0"
                  inputmode="decimal" />
@@ -1093,41 +1336,42 @@
     </div>
   </div>
 
+
   <!-- GOAL MODAL -->
-  <div id="goal-modal" class="modal hidden">
+  <div id="goal-modal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-backdrop"></div>
     <div class="modal-sheet">
       <div class="modal-handle"></div>
       <div class="modal-header">
-        <button class="modal-close">✕</button>
+        <button class="modal-close" aria-label="Close">✕</button>
         <span class="modal-title" id="goal-modal-title">New Goal</span>
         <button class="modal-save" id="goal-save-btn">Save</button>
       </div>
       <div class="modal-body">
         <input type="hidden" id="goal-id" value="" />
         <div class="form-group">
-          <label>Goal Name</label>
+          <label for="goal-name">Goal Name</label>
           <input type="text" id="goal-name" class="form-input"
                  placeholder="e.g. New Phone, Emergency Fund" />
         </div>
         <div class="form-group">
-          <label>Target Amount (GH₵)</label>
+          <label for="goal-target">Target Amount (GH₵)</label>
           <input type="number" id="goal-target" class="form-input"
                  placeholder="0.00" step="0.01" min="0"
                  inputmode="decimal" />
         </div>
         <div class="form-group">
-          <label>Current Savings (GH₵)</label>
+          <label for="goal-current">Current Savings (GH₵)</label>
           <input type="number" id="goal-current" class="form-input"
                  placeholder="0.00" step="0.01" min="0"
                  inputmode="decimal" />
         </div>
         <div class="form-group">
-          <label>Target Date (optional)</label>
+          <label for="goal-date">Target Date (optional)</label>
           <input type="date" id="goal-date" class="form-input" />
         </div>
         <div class="form-group">
-          <label>Linked Account (optional)</label>
+          <label for="goal-account">Linked Account (optional)</label>
           <select id="goal-account" class="form-select">
             <option value="">None</option>
           </select>
@@ -1137,13 +1381,14 @@
     </div>
   </div>
 
+
   <!-- DEBT MODAL -->
-  <div id="debt-modal" class="modal hidden">
+  <div id="debt-modal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-backdrop"></div>
     <div class="modal-sheet">
       <div class="modal-handle"></div>
       <div class="modal-header">
-        <button class="modal-close">✕</button>
+        <button class="modal-close" aria-label="Close">✕</button>
         <span class="modal-title" id="debt-modal-title">Add Debt</span>
         <button class="modal-save" id="debt-save-btn">Save</button>
       </div>
@@ -1156,23 +1401,29 @@
                  placeholder="Person or company name" />
         </div>
         <div class="form-group">
-          <label>Original Amount (GH₵)</label>
+          <label for="debt-amount">Original Amount (GH₵)</label>
           <input type="number" id="debt-amount" class="form-input"
                  placeholder="0.00" step="0.01" min="0"
                  inputmode="decimal" />
         </div>
+        <div class="form-group" id="debt-account-group">
+          <label id="debt-account-label">Account</label>
+          <select id="debt-account" class="form-select"></select>
+          <div class="field-hint">Lending takes the money out of this account; borrowing puts it in. Repayments move it back.</div>
+        </div>
+        <div id="debt-locked-note" class="field-hint hidden" style="margin-bottom:12px">Amounts are linked to account entries. Use Record Repayment / Payment to change what’s left.</div>
         <div class="form-group">
-          <label>Amount Remaining (GH₵)</label>
+          <label>Amount Remaining (GH₵) <span class="optional-tag">leave empty if nothing is paid yet</span></label>
           <input type="number" id="debt-remaining" class="form-input"
                  placeholder="0.00" step="0.01" min="0"
                  inputmode="decimal" />
         </div>
         <div class="form-group">
-          <label>Due Date (optional)</label>
+          <label for="debt-due">Due Date (optional)</label>
           <input type="date" id="debt-due" class="form-input" />
         </div>
         <div class="form-group">
-          <label>Note (optional)</label>
+          <label for="debt-note">Note (optional)</label>
           <input type="text" id="debt-note" class="form-input"
                  placeholder="Details..." />
         </div>
@@ -1181,8 +1432,9 @@
     </div>
   </div>
 
+
   <!-- CONFIRM DIALOG -->
-  <div id="confirm-dialog" class="modal hidden">
+  <div id="confirm-dialog" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-backdrop"></div>
     <div class="confirm-box">
       <div class="confirm-title"   id="confirm-title">Are you sure?</div>
@@ -1194,21 +1446,30 @@
     </div>
   </div>
 
+
   <!-- TOAST -->
-  <div id="toast" class="toast hidden"></div>
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
 
   <!-- SCRIPTS -->
+  <script src="js/vendor/chart.umd.js"></script>
   <script src="js/utils.js"></script>
+  <script src="js/icons-data.js"></script>
+  <script src="js/icons.js"></script>
   <script src="js/db.js"></script>
   <script src="js/sync.js"></script>
   <script src="js/accounts.js"></script>
   <script src="js/transactions.js"></script>
+  <script src="js/smart.js"></script>
+  <script src="js/momo.js"></script>
   <script src="js/dashboard.js"></script>
   <script src="js/stats.js"></script>
   <script src="js/budgets.js"></script>
   <script src="js/goals.js"></script>
   <script src="js/debts.js"></script>
-  <script src="js/search.js?v=2"></script>
+  <script src="js/search.js"></script>
+  <script src="js/help-content.js"></script>
+  <script src="js/help.js"></script>
   <script src="js/settings.js"></script>
   <script src="js/export.js"></script>
   <script src="js/app.js"></script>
